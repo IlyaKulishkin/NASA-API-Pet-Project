@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - api_service
+
+  api_service:
+    build:
+      context: ./services/api_service
+      dockerfile: Dockerfile
+    environment:
+      - STATS_URL=http://stats_service:8001
+      - NASA_API_KEY=${NASA_API_KEY}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - stats_service
+
+  stats_service:
+    build:
+      context: ./services/stats_service
+      dockerfile: Dockerfile
+    environment:
+      - DATABASE_URL=sqlite:///./nasa_explorer.db
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./data:/app/data
+
+  data_collector:
+    build:
+      context: ./services/data_collector
+      dockerfile: Dockerfile
+    environment:
+      - NASA_API_KEY=${NASA_API_KEY}
+      - DATABASE_URL=sqlite:///./nasa_explorer.db
+    volumes:
+      - ./data:/app/data
